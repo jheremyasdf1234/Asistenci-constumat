@@ -990,10 +990,11 @@
                   <th class="px-4 py-3">Entrada</th>
                   <th class="px-4 py-3">Salida</th>
                   <th class="px-4 py-3">Atraso (min)</th>
+                  <th class="px-4 py-3 no-print">Foto</th>
                 </tr>
               </thead>
               <tbody class="divide-y divide-slate-100">
-                ${rows.length === 0 ? `<tr><td colspan="5" class="px-4 py-6 text-center text-slate-400">Sin registros en este periodo.</td></tr>` : rows.map(r => {
+                ${rows.length === 0 ? `<tr><td colspan="6" class="px-4 py-6 text-center text-slate-400">Sin registros en este periodo.</td></tr>` : rows.map(r => {
                   const emp = state.employees.find(e => e.id === r.employeeId);
                   return `
                     <tr>
@@ -1002,6 +1003,11 @@
                       <td class="px-4 py-3">${r.checkIn || '--:--'}</td>
                       <td class="px-4 py-3">${r.checkOut || '--:--'}</td>
                       <td class="px-4 py-3 font-bold ${(r.lateMinutes || 0) > 0 ? 'text-red-600' : 'text-emerald-600'}">${r.lateMinutes || 0}</td>
+                      <td class="px-4 py-3 no-print">
+                        ${r.photo
+                          ? `<button data-view-photo-att="${r.id}" class="font-semibold text-emerald-600 hover:underline inline-flex items-center gap-1"><i data-lucide="camera" class="w-3.5 h-3.5"></i> Ver</button>`
+                          : `<span class="text-slate-400">—</span>`}
+                      </td>
                     </tr>
                   `;
                 }).join('')}
@@ -1653,6 +1659,15 @@
           if (!emp) return;
           const att = getEmployeeAttendanceForDate(emp.id, getTodayStr());
           openPhotoViewerModal(emp.name, att);
+        });
+      });
+
+      document.querySelectorAll('[data-view-photo-att]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const att = state.attendance.find(a => a.id === btn.dataset.viewPhotoAtt);
+          if (!att) return;
+          const emp = state.employees.find(e => e.id === att.employeeId);
+          openPhotoViewerModal(emp?.name || 'Empleado', att);
         });
       });
 
