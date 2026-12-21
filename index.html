@@ -1,4 +1,4 @@
-```html
+
 <!DOCTYPE html>
 <html lang="es">
 <head>
@@ -55,7 +55,6 @@
     import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
     import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
-    // Pega aquí tu configuración de Firebase (ver pasos abajo) o usa el entorno automático
     const DEFAULT_FIREBASE_CONFIG = {
       apiKey: "AIzaSyCQnyMONLyuGu4MkkS_FBoGfGql80RxYb8",
       authDomain: "constumat-asistencia.firebaseapp.com",
@@ -114,7 +113,6 @@
               render();
             }
           } else {
-            // Si la nube está vacía, subimos los datos iniciales
             saveData();
           }
         }, (err) => {
@@ -131,12 +129,31 @@
     // CONFIGURACIÓN Y UTILIDADES
     // =========================================================================
     const STORAGE_KEY = 'constumat_asistencia_v1';
+    const WEEK_DAYS = [
+      { id: 1, short: 'Lun', full: 'Lunes' },
+      { id: 2, short: 'Mar', full: 'Martes' },
+      { id: 3, short: 'Mié', full: 'Miércoles' },
+      { id: 4, short: 'Jue', full: 'Jueves' },
+      { id: 5, short: 'Vie', full: 'Viernes' },
+      { id: 6, short: 'Sáb', full: 'Sábado' },
+      { id: 0, short: 'Dom', full: 'Domingo' }
+    ];
 
     function getTodayStr(dateObj = new Date()) {
       const y = dateObj.getFullYear();
       const m = String(dateObj.getMonth() + 1).padStart(2, '0');
       const d = String(dateObj.getDate()).padStart(2, '0');
       return `${y}-${m}-${d}`;
+    }
+
+    function getDayOfWeekFromDateStr(dateStr) {
+      const [y, m, d] = dateStr.split('-').map(Number);
+      return new Date(y, m - 1, d).getDay(); // 0=Dom, 1=Lun, ... 6=Sáb
+    }
+
+    function formatDaysLabel(daysArr) {
+      if (!Array.isArray(daysArr) || daysArr.length === 0 || daysArr.length === 7) return 'Todos los días';
+      return WEEK_DAYS.filter(d => daysArr.includes(d.id)).map(d => d.short).join(', ');
     }
 
     function getTimeStr(dateObj = new Date()) {
@@ -178,27 +195,17 @@
           { id: 'emp_3', name: 'Luis Mamani', role: 'Logística y Entregas', pin: '1003', shiftStart: '08:30', shiftEnd: '17:30', toleranceMin: 5, active: true }
         ],
         attendance: [
-          { id: 'att_demo_1', employeeId: 'emp_1', date: today, checkIn: '08:27', lunchStart: '', lunchEnd: '', checkOut: '', lateMinutes: 0, photo: '' }
+          { id: 'att_demo_1', employeeId: 'emp_1', date: today, checkIn: '08:27', checkOut: '', lateMinutes: 0, photo: '' }
         ],
         taskTemplates: [
-          { id: 'tpl_1', title: 'Apertura y orden de exhibición', description: 'Verificar limpieza y precios visibles en mostrador.', role: 'Todos', dueTime: '08:45' },
-          { id: 'tpl_2', title: 'Revisión de stock crítico', description: 'Anotar productos con menos de 5 unidades.', role: 'Almacén y Despacho', dueTime: '11:00' },
-          { id: 'tpl_3', title: 'Cierre de caja y reporte diario', description: 'Cuadrar ventas en efectivo y QR al final del turno.', role: 'Ventas y Atención', dueTime: '17:15' }
+          { id: 'tpl_1', title: 'Apertura y orden de exhibición', description: 'Verificar limpieza y precios visibles en mostrador.', employeeId: 'all', role: 'Todos', days: [1, 2, 3, 4, 5, 6], dueTime: '08:45' },
+          { id: 'tpl_2', title: 'Limpieza de patio', description: 'Barrer y ordenar el área de carga y patio.', employeeId: 'emp_1', role: 'Almacén y Despacho', days: [1, 3, 5], dueTime: '10:00' },
+          { id: 'tpl_3', title: 'Cierre de caja y reporte diario', description: 'Cuadrar ventas en efectivo y QR al final del turno.', employeeId: 'emp_2', role: 'Ventas y Atención', days: [1, 2, 3, 4, 5, 6], dueTime: '17:15' }
         ],
         tasks: [
           { id: 'tsk_1', employeeId: 'emp_1', date: today, title: 'Apertura y orden de exhibición', description: 'Verificar limpieza y precios visibles.', dueTime: '08:45', reminded: false, done: true, note: 'Todo listo a las 08:35', createdAt: today },
-          { id: 'tsk_2', employeeId: 'emp_1', date: today, title: 'Revisión de stock crítico', description: 'Anotar productos con menos de 5 unidades.', dueTime: '14:00', reminded: false, done: false, note: '', createdAt: today },
+          { id: 'tsk_2', employeeId: 'emp_1', date: today, title: 'Limpieza de patio', description: 'Barrer y ordenar el área de carga y patio.', dueTime: '10:00', reminded: false, done: false, note: '', createdAt: today },
           { id: 'tsk_3', employeeId: 'emp_2', date: today, title: 'Atención de pedidos WhatsApp', description: 'Responder cotizaciones pendientes.', dueTime: '10:30', reminded: false, done: false, note: '', createdAt: today }
-        ],
-        taskTemplates: [
-          { id: 'tpl_1', title: 'Apertura y orden de exhibición', description: 'Verificar limpieza y precios visibles en mostrador.', role: 'Todos' },
-          { id: 'tpl_2', title: 'Revisión de stock crítico', description: 'Anotar productos con menos de 5 unidades.', role: 'Almacén y Despacho' },
-          { id: 'tpl_3', title: 'Cierre de caja y reporte diario', description: 'Cuadrar ventas en efectivo y QR al final del turno.', role: 'Ventas y Atención' }
-        ],
-        tasks: [
-          { id: 'tsk_1', employeeId: 'emp_1', date: today, title: 'Apertura y orden de exhibición', description: 'Verificar limpieza y precios visibles.', done: true, note: 'Todo listo a las 08:35', createdAt: today },
-          { id: 'tsk_2', employeeId: 'emp_1', date: today, title: 'Revisión de stock crítico', description: 'Anotar productos con menos de 5 unidades.', done: false, note: '', createdAt: today },
-          { id: 'tsk_3', employeeId: 'emp_2', date: today, title: 'Atención de pedidos WhatsApp', description: 'Responder cotizaciones pendientes.', done: false, note: '', createdAt: today }
         ],
         notes: [
           { id: 'note_1', employeeId: 'emp_1', date: today, type: 'felicitacion', text: 'Excelente puntualidad y organización en el almacén.' }
@@ -206,16 +213,15 @@
       };
     }
 
-    // Estado global en memoria
     const state = {
-      role: null, // null | 'owner' | 'employee'
+      role: null,
       activeEmployeeId: null,
       pinInput: '',
-      ownerTab: 'dashboard', // dashboard | employees | tasks | reports | notes | settings
-      employeeTab: 'clock', // clock | tasks
+      ownerTab: 'dashboard',
+      employeeTab: 'clock',
       taskFilterDate: getTodayStr(),
       taskFilterEmployee: 'all',
-      reportPeriod: 'today', // today | week | month | range
+      reportPeriod: 'today',
       reportFrom: getTodayStr(),
       reportTo: getTodayStr(),
       reportEmployee: 'all',
@@ -256,14 +262,12 @@
         updatedAt: new Date().toISOString()
       };
 
-      // Si hay conexión a Firebase, guardamos en la nube en tiempo real
       if (isCloudConnected && cloudDocRef && auth?.currentUser) {
         setDoc(cloudDocRef, payload, { merge: true }).catch((err) => {
           console.error('Error guardando en Firebase:', err);
           showToast('Error al sincronizar en la nube', 'error');
         });
       } else {
-        // Respaldo en navegador mientras no se configuren las claves
         try {
           localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
         } catch (e) {
@@ -273,7 +277,7 @@
     }
 
     // =========================================================================
-    // TOASTS Y MODALES (SIN ALERT / CONFIRM)
+    // TOASTS Y MODALES
     // =========================================================================
     function showToast(message, type = 'success') {
       const container = document.getElementById('toast-container');
@@ -330,28 +334,6 @@
     // =========================================================================
     // AUXILIARES DE NEGOCIO
     // =========================================================================
-    function compressImageFile(file, maxWidth = 640, quality = 0.65) {
-      return new Promise((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onerror = () => reject(new Error('No se pudo leer la foto'));
-        reader.onload = () => {
-          const img = new Image();
-          img.onerror = () => reject(new Error('Formato de imagen inválido'));
-          img.onload = () => {
-            const scale = Math.min(1, maxWidth / img.width);
-            const canvas = document.createElement('canvas');
-            canvas.width = Math.round(img.width * scale);
-            canvas.height = Math.round(img.height * scale);
-            const ctx = canvas.getContext('2d');
-            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-            resolve(canvas.toDataURL('image/jpeg', quality));
-          };
-          img.src = reader.result;
-        };
-        reader.readAsDataURL(file);
-      });
-    }
-
     function openPhotoViewerModal(empName, att) {
       if (!att?.photo) {
         showToast('Este registro no tiene foto adjunta', 'info');
@@ -423,9 +405,6 @@
       if (att.checkOut) {
         return { label: 'Turno finalizado', badge: 'bg-blue-50 text-nivea border-blue-200', dot: 'bg-nivea' };
       }
-      if (att.lunchStart && !att.lunchEnd) {
-        return { label: 'En almuerzo', badge: 'bg-amber-50 text-amber-700 border-amber-200', dot: 'bg-amber-500' };
-      }
       if ((att.lateMinutes || 0) > 0) {
         return { label: `En turno (+${att.lateMinutes}m atraso)`, badge: 'bg-red-50 text-red-700 border-red-200', dot: 'bg-red-500' };
       }
@@ -454,8 +433,60 @@
       return { from: t, to: t };
     }
 
+    // Genera las tareas recurrentes según empleado asignado y día de la semana
+    function generateDailyTasksFromTemplates(dateStr, onlyEmployeeId = null, silent = false) {
+      const dayOfWeek = getDayOfWeekFromDateStr(dateStr);
+      let added = 0;
+      const targetEmps = onlyEmployeeId
+        ? state.employees.filter(e => e.id === onlyEmployeeId && e.active !== false)
+        : state.employees.filter(e => e.active !== false);
+
+      targetEmps.forEach(emp => {
+        state.taskTemplates.forEach(tpl => {
+          // 1. Verificar días de la semana programados
+          const tplDays = Array.isArray(tpl.days) && tpl.days.length > 0 ? tpl.days : [0, 1, 2, 3, 4, 5, 6];
+          if (!tplDays.includes(dayOfWeek)) return;
+
+          // 2. Verificar a quién está asignada la plantilla
+          let match = false;
+          if (tpl.employeeId && tpl.employeeId !== 'all') {
+            match = tpl.employeeId === emp.id;
+          } else {
+            match = !tpl.role || tpl.role.toLowerCase() === 'todos' || tpl.role.toLowerCase() === emp.role.toLowerCase();
+          }
+          if (!match) return;
+
+          // 3. Evitar duplicados en la misma fecha
+          const exists = state.tasks.some(t => t.date === dateStr && t.employeeId === emp.id && t.title === tpl.title);
+          if (!exists) {
+            state.tasks.push({
+              id: generateId('tsk'),
+              employeeId: emp.id,
+              date: dateStr,
+              title: tpl.title,
+              description: tpl.description || '',
+              dueTime: tpl.dueTime || '',
+              reminded: false,
+              done: false,
+              note: ''
+            });
+            added++;
+          }
+        });
+      });
+
+      if (added > 0 || !silent) {
+        saveData();
+      }
+      if (!silent) {
+        showToast(added > 0 ? `Se generaron ${added} tareas para hoy` : 'Las tareas de hoy ya estaban creadas', 'info');
+        render();
+      }
+      return added;
+    }
+
     // =========================================================================
-    // PANTALLA 1: ACCESO POR PIN (EXCLUSIVO EMPLEADOS + ACCESO OCULTO DUEÑO)
+    // PANTALLA 1: ACCESO POR PIN
     // =========================================================================
     function renderLoginScreen() {
       const dots = Array.from({ length: 4 }, (_, i) => {
@@ -492,7 +523,6 @@
               </button>
             </div>
 
-            <div class="pt-4 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-400">
             <div class="pt-4 border-t border-slate-100 flex items-center justify-end text-[11px] text-slate-400">
               <button id="btn-admin-access" class="hover:text-nivea font-medium transition">Acceso administrativo</button>
             </div>
@@ -549,46 +579,32 @@
             </div>
 
             ${state.employeeTab === 'clock' ? `
-              <!-- Reloj checador -->
+              <!-- Reloj checador (Solo Entrada y Salida) -->
               <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-100 space-y-4">
                 <div class="grid grid-cols-2 gap-3 text-center">
-                  <div class="bg-slate-50 rounded-xl p-3">
-                    <span class="text-[11px] text-slate-500 block">Entrada</span>
-                    <span class="text-lg font-bold text-slate-800">${att?.checkIn || '--:--'}</span>
+                  <div class="bg-slate-50 rounded-xl p-4">
+                    <span class="text-xs text-slate-500 block mb-1">Entrada</span>
+                    <span class="text-2xl font-extrabold text-slate-800">${att?.checkIn || '--:--'}</span>
                   </div>
-                  <div class="bg-slate-50 rounded-xl p-3">
-                    <span class="text-[11px] text-slate-500 block">Salida</span>
-                    <span class="text-lg font-bold text-slate-800">${att?.checkOut || '--:--'}</span>
-                  </div>
-                  <div class="bg-slate-50 rounded-xl p-3">
-                    <span class="text-[11px] text-slate-500 block">Inicio Almuerzo</span>
-                    <span class="text-base font-bold text-slate-800">${att?.lunchStart || '--:--'}</span>
-                  </div>
-                  <div class="bg-slate-50 rounded-xl p-3">
-                    <span class="text-[11px] text-slate-500 block">Fin Almuerzo</span>
-                    <span class="text-base font-bold text-slate-800">${att?.lunchEnd || '--:--'}</span>
+                  <div class="bg-slate-50 rounded-xl p-4">
+                    <span class="text-xs text-slate-500 block mb-1">Salida</span>
+                    <span class="text-2xl font-extrabold text-slate-800">${att?.checkOut || '--:--'}</span>
                   </div>
                 </div>
 
                 <div class="grid grid-cols-2 gap-3 pt-2">
-                  <button id="btn-clock-in" ${att?.checkIn ? 'disabled' : ''} class="py-3.5 px-4 rounded-xl font-bold text-sm flex items-center justify-center gap-2 transition ${att?.checkIn ? 'bg-slate-100 text-slate-400 cursor-not-allowed' : 'bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm'}">
+                  <button id="btn-clock-in" ${att?.checkIn ? 'disabled' : ''} class="py-4 px-4 rounded-xl font-bold text-sm flex items-center justify-center gap-2 transition ${att?.checkIn ? 'bg-slate-100 text-slate-400 cursor-not-allowed' : 'bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm'}">
                     <i data-lucide="camera" class="w-4 h-4"></i> Marcar Entrada
                   </button>
-                  <button id="btn-clock-out" ${!att?.checkIn || att?.checkOut ? 'disabled' : ''} class="py-3.5 px-4 rounded-xl font-bold text-sm flex items-center justify-center gap-2 transition ${!att?.checkIn || att?.checkOut ? 'bg-slate-100 text-slate-400 cursor-not-allowed' : 'bg-nivea hover:bg-nivea-dark text-white shadow-sm'}">
+                  <button id="btn-clock-out" ${!att?.checkIn || att?.checkOut ? 'disabled' : ''} class="py-4 px-4 rounded-xl font-bold text-sm flex items-center justify-center gap-2 transition ${!att?.checkIn || att?.checkOut ? 'bg-slate-100 text-slate-400 cursor-not-allowed' : 'bg-nivea hover:bg-nivea-dark text-white shadow-sm'}">
                     <i data-lucide="log-out" class="w-4 h-4"></i> Marcar Salida
-                  </button>
-                  <button id="btn-lunch-start" ${!att?.checkIn || att?.lunchStart || att?.checkOut ? 'disabled' : ''} class="py-3 px-4 rounded-xl font-semibold text-xs flex items-center justify-center gap-1.5 transition ${!att?.checkIn || att?.lunchStart || att?.checkOut ? 'bg-slate-100 text-slate-400 cursor-not-allowed' : 'bg-amber-500 hover:bg-amber-600 text-white'}">
-                    <i data-lucide="coffee" class="w-4 h-4"></i> Salir a Almorzar
-                  </button>
-                  <button id="btn-lunch-end" ${!att?.lunchStart || att?.lunchEnd || att?.checkOut ? 'disabled' : ''} class="py-3 px-4 rounded-xl font-semibold text-xs flex items-center justify-center gap-1.5 transition ${!att?.lunchStart || att?.lunchEnd || att?.checkOut ? 'bg-slate-100 text-slate-400 cursor-not-allowed' : 'bg-sky-600 hover:bg-sky-700 text-white'}">
-                    <i data-lucide="utensils" class="w-4 h-4"></i> Volver de Almuerzo
                   </button>
                 </div>
                 ${att?.photo ? `
-                  <button id="btn-view-my-photo" class="w-full py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold flex items-center justify-center gap-1.5 transition">
+                  <button id="btn-view-my-photo" class="w-full py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold flex items-center justify-center gap-1.5 transition">
                     <i data-lucide="image" class="w-4 h-4"></i> Ver mi foto de entrada
                   </button>
-                ` : `<p class="text-[11px] text-slate-400 text-center">Al marcar entrada se te pedirá tomar una foto en tienda.</p>`}
+                ` : `<p class="text-[11px] text-slate-400 text-center">Al marcar entrada se te pedirá tomar una foto en vivo y se cargarán tus tareas del día.</p>`}
               </div>
             ` : `
               <!-- Lista de tareas -->
@@ -666,7 +682,6 @@
 
       return `
         <div class="min-h-screen flex flex-col lg:flex-row bg-[#F4F7FC]">
-          <!-- Sidebar Desktop -->
           <aside class="hidden lg:flex lg:flex-col lg:w-64 bg-nivea text-white p-5 shrink-0 no-print">
             <div class="mb-8">
               <p class="text-[11px] uppercase tracking-widest text-blue-200 font-semibold">Panel del Dueño</p>
@@ -685,7 +700,6 @@
             </button>
           </aside>
 
-          <!-- Header Móvil -->
           <header class="lg:hidden bg-nivea text-white px-4 py-3 sticky top-0 z-20 no-print">
             <div class="flex items-center justify-between mb-2">
               <div>
@@ -705,7 +719,6 @@
             </div>
           </header>
 
-          <!-- Contenido -->
           <main class="flex-1 p-4 sm:p-6 max-w-6xl w-full mx-auto">
             ${content}
           </main>
@@ -772,6 +785,13 @@
                 return `
                   <div class="p-4 sm:px-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                     <div>
+                      <p class="font-bold text-slate-900 text-sm">${escapeHtml(emp.name)}</p>
+                      <p class="text-xs text-slate-500">${escapeHtml(emp.role)}</p>
+                      <span class="inline-flex items-center gap-1.5 mt-1.5 px-2 py-0.5 rounded-full text-[10px] font-bold border ${status.badge}">
+                        <span class="w-1.5 h-1.5 rounded-full ${status.dot}"></span>
+                        ${status.label}
+                      </span>
+                    </div>
                     <div class="grid grid-cols-4 sm:flex sm:items-center gap-3 sm:gap-5 text-xs">
                       <div>
                         <span class="text-slate-400 block">Entrada</span>
@@ -843,13 +863,16 @@
       return `
         <div class="space-y-5">
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <h2 class="text-xl font-extrabold text-slate-900">Tareas y Plantillas</h2>
+            <div>
+              <h2 class="text-xl font-extrabold text-slate-900">Tareas y Plantillas Recurrentes</h2>
+              <p class="text-xs text-slate-500">Las tareas recurrentes se cargan solas cuando el empleado marca su entrada ese día.</p>
+            </div>
             <div class="flex flex-wrap gap-2">
               <button id="btn-add-template" class="px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-slate-700 text-xs font-semibold hover:bg-slate-50">
-                + Nueva Plantilla
+                + Nueva Tarea Recurrente
               </button>
               <button id="btn-add-task" class="px-3.5 py-2 rounded-xl bg-nivea text-white text-xs font-semibold hover:bg-nivea-dark">
-                + Asignar Tarea
+                + Tarea de hoy / puntual
               </button>
             </div>
           </div>
@@ -869,6 +892,7 @@
                 const emp = state.employees.find(e => e.id === t.employeeId);
                 return `
                   <div class="p-4 flex items-start justify-between gap-3">
+                    <div>
                       <div class="flex items-center gap-2 flex-wrap">
                         <span class="w-2 h-2 rounded-full ${t.done ? 'bg-emerald-500' : 'bg-amber-400'}"></span>
                         <p class="font-bold text-sm ${t.done ? 'line-through text-slate-400' : 'text-slate-900'}">${escapeHtml(t.title)}</p>
@@ -884,17 +908,34 @@
           </div>
 
           <div class="bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden">
-            <div class="px-5 py-3 border-b border-slate-100 font-bold text-sm text-slate-900">Plantillas Diarias (${state.taskTemplates.length})</div>
+            <div class="px-5 py-3 border-b border-slate-100 font-bold text-sm text-slate-900">Tareas Recurrentes / Plantillas (${state.taskTemplates.length})</div>
             <div class="divide-y divide-slate-100">
-              ${state.taskTemplates.map(tpl => `
-                <div class="p-4 flex items-center justify-between gap-3">
-                  <div>
-                    <p class="font-semibold text-sm text-slate-900">${escapeHtml(tpl.title)}</p>
-                    <p class="text-xs text-slate-500">${escapeHtml(tpl.description || '')} • Área: ${escapeHtml(tpl.role || 'Todos')}</p>
+              ${state.taskTemplates.length === 0 ? `<p class="text-sm text-slate-400 text-center py-6">Sin tareas recurrentes.</p>` : state.taskTemplates.map(tpl => {
+                const assignedEmp = tpl.employeeId && tpl.employeeId !== 'all'
+                  ? state.employees.find(e => e.id === tpl.employeeId)
+                  : null;
+                const assigneeLabel = assignedEmp ? assignedEmp.name : `Área: ${tpl.role || 'Todos'}`;
+                const daysLabel = formatDaysLabel(tpl.days);
+                return `
+                  <div class="p-4 flex items-start justify-between gap-3">
+                    <div>
+                      <div class="flex items-center gap-2 flex-wrap">
+                        <p class="font-bold text-sm text-slate-900">${escapeHtml(tpl.title)}</p>
+                        ${tpl.dueTime ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800">${tpl.dueTime}</span>` : ''}
+                      </div>
+                      ${tpl.description ? `<p class="text-xs text-slate-500 mt-0.5">${escapeHtml(tpl.description)}</p>` : ''}
+                      <div class="flex flex-wrap gap-1.5 mt-1.5 text-[11px]">
+                        <span class="px-2 py-0.5 rounded-lg bg-blue-50 text-nivea font-semibold">${escapeHtml(assigneeLabel)}</span>
+                        <span class="px-2 py-0.5 rounded-lg bg-slate-100 text-slate-700 font-medium">Días: ${escapeHtml(daysLabel)}</span>
+                      </div>
+                    </div>
+                    <div class="flex gap-1">
+                      <button data-edit-tpl="${tpl.id}" class="p-1.5 rounded-lg hover:bg-blue-50 text-nivea"><i data-lucide="pencil" class="w-4 h-4"></i></button>
+                      <button data-del-tpl="${tpl.id}" class="p-1.5 rounded-lg hover:bg-red-50 text-red-500"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+                    </div>
                   </div>
-                  <button data-del-tpl="${tpl.id}" class="p-1.5 rounded-lg hover:bg-red-50 text-red-500"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
-                </div>
-              `).join('')}
+                `;
+              }).join('')}
             </div>
           </div>
         </div>
@@ -1101,7 +1142,7 @@
 
     function openTaskModal(forSelf = false) {
       showModal({
-        title: forSelf ? 'Agregar tarea extra' : 'Asignar Tarea',
+        title: forSelf ? 'Agregar tarea extra' : 'Asignar Tarea Puntual',
         bodyHtml: `
           <div class="space-y-3 text-sm">
             <input id="m-task-title" placeholder="Título de la tarea" class="w-full px-3 py-2 rounded-xl border border-slate-200" />
@@ -1136,31 +1177,78 @@
       });
     }
 
-    function openTemplateModal() {
+    function openTemplateModal(tpl = null) {
+      const selectedDays = Array.isArray(tpl?.days) && tpl.days.length > 0 ? tpl.days : [1, 2, 3, 4, 5, 6];
+      const currentEmpId = tpl?.employeeId || 'all';
+
       showModal({
-        title: 'Nueva Plantilla Diaria',
+        title: tpl ? 'Editar Tarea Recurrente' : 'Nueva Tarea Recurrente',
         bodyHtml: `
           <div class="space-y-3 text-sm">
-            <input id="m-tpl-title" placeholder="Título de la plantilla" class="w-full px-3 py-2 rounded-xl border border-slate-200" />
-            <textarea id="m-tpl-desc" placeholder="Descripción" rows="2" class="w-full px-3 py-2 rounded-xl border border-slate-200"></textarea>
+            <input id="m-tpl-title" placeholder="Ej: Limpieza de patio" value="${escapeHtml(tpl?.title || '')}" class="w-full px-3 py-2 rounded-xl border border-slate-200" />
+            <textarea id="m-tpl-desc" placeholder="Descripción o instrucciones" rows="2" class="w-full px-3 py-2 rounded-xl border border-slate-200">${escapeHtml(tpl?.description || '')}</textarea>
             <div class="grid grid-cols-2 gap-2">
-              <input id="m-tpl-role" placeholder="Área (ej: Todos, Ventas)" value="Todos" class="w-full px-3 py-2 rounded-xl border border-slate-200" />
-              <input id="m-tpl-time" type="time" class="w-full px-3 py-2 rounded-xl border border-slate-200" title="Hora de recordatorio" />
+              <div>
+                <label class="text-[11px] text-slate-500 block mb-1">Asignar a</label>
+                <select id="m-tpl-emp" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs">
+                  <option value="all" ${currentEmpId === 'all' ? 'selected' : ''}>Todos / Por área</option>
+                  ${state.employees.map(e => `<option value="${e.id}" ${currentEmpId === e.id ? 'selected' : ''}>${escapeHtml(e.name)}</option>`).join('')}
+                </select>
+              </div>
+              <div>
+                <label class="text-[11px] text-slate-500 block mb-1">Hora recordatorio</label>
+                <input id="m-tpl-time" type="time" value="${escapeHtml(tpl?.dueTime || '')}" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs" />
+              </div>
+            </div>
+            <div>
+              <label class="text-[11px] text-slate-500 block mb-1.5">Días en que se repite esta tarea</label>
+              <div class="grid grid-cols-7 gap-1">
+                ${WEEK_DAYS.map(d => {
+                  const checked = selectedDays.includes(d.id);
+                  return `
+                    <label class="cursor-pointer select-none">
+                      <input type="checkbox" class="sr-only peer" data-tpl-day="${d.id}" ${checked ? 'checked' : ''} />
+                      <div class="text-center py-1.5 rounded-lg text-[11px] font-bold border border-slate-200 bg-slate-50 text-slate-500 peer-checked:bg-nivea peer-checked:text-white peer-checked:border-nivea transition">
+                        ${d.short}
+                      </div>
+                    </label>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+            <div>
+              <label class="text-[11px] text-slate-500 block mb-1">Área (solo si elegiste "Todos / Por área")</label>
+              <input id="m-tpl-role" placeholder="Ej: Todos, Almacén, Ventas" value="${escapeHtml(tpl?.role || 'Todos')}" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs" />
             </div>
           </div>
         `,
         onConfirm: () => {
           const title = document.getElementById('m-tpl-title').value.trim();
-          if (!title) return false;
-          state.taskTemplates.push({
-            id: generateId('tpl'),
+          if (!title) {
+            showToast('Escribe un título', 'error');
+            return false;
+          }
+          const days = Array.from(document.querySelectorAll('[data-tpl-day]:checked')).map(el => Number(el.dataset.tplDay));
+          if (days.length === 0) {
+            showToast('Selecciona al menos un día de la semana', 'error');
+            return false;
+          }
+          const data = {
             title,
             description: document.getElementById('m-tpl-desc').value.trim(),
+            employeeId: document.getElementById('m-tpl-emp').value || 'all',
             role: document.getElementById('m-tpl-role').value.trim() || 'Todos',
-            dueTime: document.getElementById('m-tpl-time').value || ''
-          });
+            dueTime: document.getElementById('m-tpl-time').value || '',
+            days
+          };
+          if (tpl) {
+            Object.assign(tpl, data);
+            showToast('Tarea recurrente actualizada');
+          } else {
+            state.taskTemplates.push({ id: generateId('tpl'), ...data });
+            showToast('Tarea recurrente creada');
+          }
           saveData();
-          showToast('Plantilla creada');
           render();
         }
       });
@@ -1197,24 +1285,6 @@
           render();
         }
       });
-    }
-
-    function generateDailyTasksFromTemplates(dateStr) {
-      let added = 0;
-      state.employees.forEach(emp => {
-        state.taskTemplates.forEach(tpl => {
-          const match = !tpl.role || tpl.role.toLowerCase() === 'todos' || tpl.role.toLowerCase() === emp.role.toLowerCase();
-          if (!match) return;
-          const exists = state.tasks.some(t => t.date === dateStr && t.employeeId === emp.id && t.title === tpl.title);
-          if (!exists) {
-            state.tasks.push({ id: generateId('tsk'), employeeId: emp.id, date: dateStr, title: tpl.title, description: tpl.description || '', dueTime: tpl.dueTime || '', reminded: false, done: false, note: '' });
-            added++;
-          }
-        });
-      });
-      saveData();
-      showToast(added > 0 ? `Se generaron ${added} tareas para hoy` : 'Las tareas de hoy ya estaban creadas', 'info');
-      render();
     }
 
     function exportReportCSV() {
@@ -1361,7 +1431,6 @@
     }
 
     function bindEvents() {
-      // Teclado numérico de PIN
       document.querySelectorAll('[data-pin-key]').forEach(btn => {
         btn.addEventListener('click', () => {
           if (state.pinInput.length < 4) {
@@ -1381,7 +1450,6 @@
 
       document.getElementById('pin-enter')?.addEventListener('click', handlePinSubmit);
 
-      // Acceso administrativo oculto
       document.getElementById('btn-admin-access')?.addEventListener('click', () => {
         showModal({
           title: 'Acceso Administrativo',
@@ -1406,7 +1474,6 @@
         setTimeout(() => document.getElementById('m-admin-pin')?.focus(), 50);
       });
 
-      // Salir / cerrar sesión
       document.getElementById('btn-logout')?.addEventListener('click', () => {
         state.role = null;
         state.activeEmployeeId = null;
@@ -1420,7 +1487,6 @@
         render();
       });
 
-      // Navegación pestañas dueño
       document.querySelectorAll('[data-owner-tab]').forEach(btn => {
         btn.addEventListener('click', () => {
           state.ownerTab = btn.dataset.ownerTab;
@@ -1428,7 +1494,6 @@
         });
       });
 
-      // Navegación pestañas empleado
       document.querySelectorAll('[data-emp-tab]').forEach(btn => {
         btn.addEventListener('click', () => {
           state.employeeTab = btn.dataset.empTab;
@@ -1436,7 +1501,6 @@
         });
       });
 
-      // Reloj checador (Empleado)
       const clockAction = (field, msg, photoData = '') => {
         const emp = state.employees.find(e => e.id === state.activeEmployeeId);
         if (!emp) return;
@@ -1444,13 +1508,19 @@
         const now = getTimeStr();
         let att = getEmployeeAttendanceForDate(emp.id, today);
         if (!att) {
-          att = { id: generateId('att'), employeeId: emp.id, date: today, checkIn: '', lunchStart: '', lunchEnd: '', checkOut: '', lateMinutes: 0, photo: '' };
+          att = { id: generateId('att'), employeeId: emp.id, date: today, checkIn: '', checkOut: '', lateMinutes: 0, photo: '' };
           state.attendance.push(att);
         }
         att[field] = now;
         if (field === 'checkIn') {
           att.lateMinutes = calculateLateMinutes(now, emp.shiftStart, emp.toleranceMin ?? 5);
           if (photoData) att.photo = photoData;
+          // Auto-generar tareas recurrentes asignadas a este empleado para hoy
+          const added = generateDailyTasksFromTemplates(today, emp.id, true);
+          saveData();
+          showToast(added > 0 ? `${msg}: ${now}. Tienes ${added} tarea(s) nueva(s) hoy.` : `${msg}: ${now}`);
+          render();
+          return;
         }
         saveData();
         showToast(`${msg}: ${now}`);
@@ -1587,12 +1657,8 @@
       });
 
       document.getElementById('btn-enable-notif')?.addEventListener('click', requestReminderPermission);
-
       document.getElementById('btn-clock-out')?.addEventListener('click', () => clockAction('checkOut', 'Salida registrada'));
-      document.getElementById('btn-lunch-start')?.addEventListener('click', () => clockAction('lunchStart', 'Inicio de almuerzo'));
-      document.getElementById('btn-lunch-end')?.addEventListener('click', () => clockAction('lunchEnd', 'Fin de almuerzo'));
 
-      // Tareas del empleado
       document.getElementById('btn-emp-add-task')?.addEventListener('click', () => openTaskModal(true));
 
       document.querySelectorAll('[data-toggle-task]').forEach(btn => {
@@ -1619,12 +1685,10 @@
         });
       });
 
-      // Botón generar tareas diarias
       document.getElementById('btn-gen-daily-tasks')?.addEventListener('click', () => {
         generateDailyTasksFromTemplates(getTodayStr());
       });
 
-      // CRUD Empleados
       document.getElementById('btn-add-employee')?.addEventListener('click', () => openEmployeeModal(null));
       document.querySelectorAll('[data-edit-emp]').forEach(btn => {
         btn.addEventListener('click', () => {
@@ -1641,7 +1705,6 @@
         });
       });
 
-      // Filtros y CRUD Tareas / Plantillas
       document.getElementById('filter-task-date')?.addEventListener('change', (e) => {
         state.taskFilterDate = e.target.value;
         render();
@@ -1651,7 +1714,13 @@
         render();
       });
       document.getElementById('btn-add-task')?.addEventListener('click', () => openTaskModal(false));
-      document.getElementById('btn-add-template')?.addEventListener('click', openTemplateModal);
+      document.getElementById('btn-add-template')?.addEventListener('click', () => openTemplateModal(null));
+      document.querySelectorAll('[data-edit-tpl]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const tpl = state.taskTemplates.find(t => t.id === btn.dataset.editTpl);
+          if (tpl) openTemplateModal(tpl);
+        });
+      });
       document.querySelectorAll('[data-del-task]').forEach(btn => {
         btn.addEventListener('click', () => {
           state.tasks = state.tasks.filter(t => t.id !== btn.dataset.delTask);
@@ -1667,7 +1736,6 @@
         });
       });
 
-      // Reportes
       document.getElementById('rep-period')?.addEventListener('change', (e) => {
         state.reportPeriod = e.target.value;
         render();
@@ -1688,7 +1756,6 @@
       document.getElementById('btn-print-thermal')?.addEventListener('click', () => printReport('thermal'));
       document.getElementById('btn-print-standard')?.addEventListener('click', () => printReport('standard'));
 
-      // Notas / Observaciones
       document.getElementById('btn-add-note')?.addEventListener('click', openNoteModal);
       document.querySelectorAll('[data-del-note]').forEach(btn => {
         btn.addEventListener('click', () => {
@@ -1698,7 +1765,6 @@
         });
       });
 
-      // Ajustes
       document.getElementById('btn-save-settings')?.addEventListener('click', () => {
         const companyName = document.getElementById('set-company')?.value.trim();
         const branchName = document.getElementById('set-branch')?.value.trim();
@@ -1733,4 +1799,3 @@
   </script>
 </body>
 </html>
-```
